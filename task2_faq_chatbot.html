@@ -1,0 +1,38 @@
+<!doctype html><html><head><title>FAQ Chatbot</title><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#fff;--fg:#1a1a1a;--card:#f1f2f6;--ac:#4f46e5;--mu:#666;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121214;--fg:#eee;--card:#222428;--ac:#8b84ff;--mu:#aaa}}
+:root[data-theme="dark"]{--bg:#121214;--fg:#eee;--card:#222428;--ac:#8b84ff;--mu:#aaa}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif;padding:16px;max-width:640px;margin:auto}
+h1{font-size:22px;margin:4px 0 14px}select,textarea,input[type=text]{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid var(--mu);background:var(--card);color:var(--fg);font:inherit;margin:4px 0 10px}
+button{background:var(--ac);color:#fff;border:0;border-radius:10px;padding:11px 16px;font:inherit;margin:4px 6px 4px 0}
+button.s{background:var(--card);color:var(--fg)}.box{background:var(--card);border-radius:12px;padding:12px;margin:10px 0;white-space:pre-wrap}
+.row{display:flex;gap:10px}.row>div{flex:1}small{color:var(--mu)}canvas,img{max-width:100%;border-radius:10px}
+</style></head><body><h1>💬 FAQ Chatbot</h1>
+<div id="log"></div>
+<div class="row"><input type="text" id="q" placeholder="Ask a question…"><button id="go" style="margin-top:4px">Send</button></div>
+<small>Try: “How do I get the certificate?” · NLP: tokenize, stem, TF-IDF, cosine similarity</small><script>
+const FAQ={'What is CodeAlpha?':'CodeAlpha is a software development company offering internships in AI, web, app development and more.',
+'How do I get the internship certificate?':'Complete at least 2 or 3 tasks and submit them through the submission form.',
+'How do I submit my tasks?':'Use the submission form shared in your WhatsApp group.',
+'What is the GitHub repository name format?':'Name it CodeAlpha_ProjectName, for example CodeAlpha_FAQChatbot.',
+'Do I need to post on LinkedIn?':'Yes. Share your internship status, tag @CodeAlpha and post a video explanation of your project.',
+'How many tasks must I complete?':'A minimum of two or three tasks. One task only is considered incomplete.',
+'Which languages can I use for AI tasks?':'Python is the most common choice, with libraries like NLTK, TensorFlow and OpenCV.',
+'How can I contact CodeAlpha?':'Email services@codealpha.tech or visit www.codealpha.tech.'};
+const stop=new Set('the a an is are i do does to of my me can how what for in it'.split(' '));
+const tok=s=>(s.toLowerCase().match(/[a-z0-9]+/g)||[]).filter(w=>!stop.has(w)).map(w=>w.replace(/(ing|ed|es|s)$/,''));
+const Q=Object.keys(FAQ),docs=Q.map(tok),df={};
+docs.forEach(d=>new Set(d).forEach(w=>df[w]=(df[w]||0)+1));
+const idf=w=>Math.log((docs.length+1)/((df[w]||0)+1))+1;
+const vec=ws=>{const v={};ws.forEach(w=>v[w]=(v[w]||0)+idf(w));return v};
+const cos=(a,b)=>{let d=0,na=0,nb=0;for(const k in a){na+=a[k]**2;if(b[k])d+=a[k]*b[k]}for(const k in b)nb+=b[k]**2;return na&&nb?d/Math.sqrt(na*nb):0};
+const V=docs.map(vec),log=document.getElementById('log'),q=document.getElementById('q');
+const add=(m,who)=>{const d=document.createElement('div');d.className='box';d.textContent=(who?'🧑 ':'🤖 ')+m;log.appendChild(d);d.scrollIntoView()};
+add('Hi! Ask me anything about the internship.',0);
+const send=()=>{const s=q.value.trim();if(!s)return;add(s,1);q.value='';
+ const v=vec(tok(s)),sc=V.map(x=>cos(v,x)),b=sc.indexOf(Math.max(...sc));
+ add(sc[b]>=0.2?FAQ[Q[b]]:'Sorry, I couldn’t find an answer. Please contact services@codealpha.tech.',0)};
+document.getElementById('go').onclick=send;q.onkeydown=e=>{if(e.key==='Enter')send()};
+</script></body></html>
