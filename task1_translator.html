@@ -1,0 +1,30 @@
+<!doctype html><html><head><title>Language Translator</title><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#fff;--fg:#1a1a1a;--card:#f1f2f6;--ac:#4f46e5;--mu:#666;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121214;--fg:#eee;--card:#222428;--ac:#8b84ff;--mu:#aaa}}
+:root[data-theme="dark"]{--bg:#121214;--fg:#eee;--card:#222428;--ac:#8b84ff;--mu:#aaa}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif;padding:16px;max-width:640px;margin:auto}
+h1{font-size:22px;margin:4px 0 14px}select,textarea,input[type=text]{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid var(--mu);background:var(--card);color:var(--fg);font:inherit;margin:4px 0 10px}
+button{background:var(--ac);color:#fff;border:0;border-radius:10px;padding:11px 16px;font:inherit;margin:4px 6px 4px 0}
+button.s{background:var(--card);color:var(--fg)}.box{background:var(--card);border-radius:12px;padding:12px;margin:10px 0;white-space:pre-wrap}
+.row{display:flex;gap:10px}.row>div{flex:1}small{color:var(--mu)}canvas,img{max-width:100%;border-radius:10px}
+</style></head><body><h1>🌍 Language Translation Tool</h1>
+<div class="row"><div><small>From</small><select id="f"></select></div><div><small>To</small><select id="t"></select></div></div>
+<textarea id="x" rows="5" maxlength="500" placeholder="Enter text (max 500 characters)…"></textarea>
+<button id="go">Translate</button>
+<div id="o" class="box" hidden></div>
+<div id="a" hidden><button class="s" id="cp">📋 Copy</button><button class="s" id="sp">🔊 Listen</button></div>
+<small>CodeAlpha AI Internship · Task 1 · MyMemory Translation API (internet needed)</small><script>
+const L={English:'en',Urdu:'ur',Hindi:'hi',Arabic:'ar',French:'fr',German:'de',Spanish:'es',Chinese:'zh-CN',Turkish:'tr',Russian:'ru',Japanese:'ja',Korean:'ko',Italian:'it',Persian:'fa',Bengali:'bn'};
+const f=document.getElementById('f'),t=document.getElementById('t'),o=document.getElementById('o'),a=document.getElementById('a');
+f.add(new Option('Auto-detect','Autodetect'));for(const k in L){f.add(new Option(k,L[k]));t.add(new Option(k,L[k]))}t.value='ur';
+document.getElementById('go').onclick=async()=>{
+ const txt=document.getElementById('x').value.trim();if(!txt)return;
+ o.hidden=false;o.textContent='Translating…';a.hidden=true;
+ try{const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(txt)+'&langpair='+f.value+'|'+t.value);
+  const j=await r.json();o.textContent=j.responseData.translatedText;a.hidden=false;
+ }catch(e){o.textContent='Error: check your internet connection.'}};
+document.getElementById('cp').onclick=()=>{try{navigator.clipboard.writeText(o.textContent)}catch(e){}};
+document.getElementById('sp').onclick=()=>{try{const u=new SpeechSynthesisUtterance(o.textContent);u.lang=t.value;speechSynthesis.speak(u)}catch(e){}};
+</script></body></html>
