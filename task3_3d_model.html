@@ -1,0 +1,195 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>CodeAlpha – AutoCAD Task 3</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#14181f;--mut:#5b6472;--ac:#0b6e4f}
+@media (prefers-color-scheme:dark){:root{--bg:#10141a;--card:#1a2029;--tx:#eef1f5;--mut:#9aa4b2;--ac:#4cc38a}}
+body{margin:0;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);background:var(--bg);color:var(--tx);font-family:system-ui,sans-serif;line-height:1.45}
+header{padding:18px 16px 4px}h1{font-size:1.25rem;margin:0}p.s{margin:2px 0 0;color:var(--mut);font-size:.9rem}
+.tabs{display:flex;gap:8px;margin:12px}.tabs button{flex:1;padding:10px;border:0;border-radius:10px;background:var(--card);color:var(--tx);font-size:.95rem}
+.tabs button.on{background:var(--ac);color:#fff}
+.card{background:var(--card);margin:0 12px 16px;border-radius:14px;padding:14px;max-width:760px}
+#c{width:100%;height:340px;border-radius:10px;touch-action:none;background:#e9edf2;display:block}
+table{width:100%;border-collapse:collapse;font-size:.88rem;margin-top:8px}td{padding:4px 0;border-bottom:1px solid #8883}
+td:last-child{text-align:right;color:var(--mut)}.note{font-size:.8rem;color:var(--mut)}
+pre{margin:0;overflow-x:auto;font-size:.72rem;line-height:1.4}
+</style></head><body>
+<header><h1>CodeAlpha – AutoCAD Task 3</h1><p class="s">3D Model · Flange · by Nisha Tariq</p></header>
+<div class="tabs"><button id="b1" class="on">3D Model</button><button id="b2">Python Code</button></div>
+<section class="card" id="p1"><canvas id="c"></canvas>
+<p class="note">Drag to rotate · pinch or scroll to zoom · steel material with lighting.</p>
+<table><tr><td>Flange disc</td><td>Ø100 × 15 mm</td></tr><tr><td>Hub</td><td>Ø60 × 20 mm</td></tr>
+<tr><td>Bore</td><td>Ø40 mm</td></tr><tr><td>Bolt holes</td><td>4 × Ø10 on PCD Ø76</td></tr></table></section>
+<section class="card" id="p2" hidden><pre>&quot;&quot;&quot;
+CodeAlpha AutoCAD Internship - Task 3: 3D Model (Flange)
+Pure Python (no libraries needed). Run:  python Task3_3D_Model.py
+Output: task3_3d_model.html -&gt; opens on mobile AND laptop (needs internet once for the
+        three.js 3D viewer). Rotate with finger/mouse, pinch/scroll to zoom.
+        Python holds the model dimensions and builds the page; the browser draws the 3D.
+&quot;&quot;&quot;
+import html, json, os
+
+MODEL = dict(od=100, hub=60, bore=40, hole=10, pcd=76, t=15, hubh=20, holes=4)  # mm
+
+JS = &quot;&quot;&quot;
+var d=@DATA@,cv=document.getElementById(&quot;c&quot;),W=cv.clientWidth,Hh=340;
+var r=new THREE.WebGLRenderer({canvas:cv,antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.setSize(W,Hh,false);
+var sc=new THREE.Scene();sc.background=new THREE.Color(0xe9edf2);
+var cam=new THREE.PerspectiveCamera(40,W/Hh,1,1000);
+sc.add(new THREE.AmbientLight(0xffffff,.55));
+var d1=new THREE.DirectionalLight(0xffffff,.9);d1.position.set(80,120,100);sc.add(d1);
+var d2=new THREE.DirectionalLight(0xbcd4ff,.4);d2.position.set(-100,-40,-80);sc.add(d2);
+function ring(R,depth,holes){
+ var s=new THREE.Shape();s.absarc(0,0,R,0,Math.PI*2,false);
+ var b=new THREE.Path();b.absarc(0,0,d.bore/2,0,Math.PI*2,true);s.holes.push(b);
+ if(holes){for(var i=0;i&lt;d.holes;i++){var q=(45+i*360/d.holes)*Math.PI/180,h=new THREE.Path();
+  h.absarc(d.pcd/2*Math.cos(q),d.pcd/2*Math.sin(q),d.hole/2,0,Math.PI*2,true);s.holes.push(h);}}
+ return new THREE.ExtrudeGeometry(s,{depth:depth,bevelEnabled:false,curveSegments:64});}
+var m=new THREE.MeshStandardMaterial({color:0x9aa7b4,metalness:.65,roughness:.35});
+var g=new THREE.Group(),f=new THREE.Mesh(ring(d.od/2,d.t,true),m),hb=new THREE.Mesh(ring(d.hub/2,d.hubh,false),m);
+hb.position.z=d.t;g.add(f,hb);g.rotation.x=-Math.PI/2;g.position.y=-(d.t+d.hubh)/2;
+var pv=new THREE.Group();pv.add(g);sc.add(pv);
+var rx=.5,ry=.6,z=190,auto=true,lx=0,ly=0,dn=false,pd=0;
+function dr(){requestAnimationFrame(dr);if(auto)ry+=.006;pv.rotation.set(rx,ry,0);cam.position.set(0,0,z);cam.lookAt(0,0,0);r.render(sc,cam);}
+cv.addEventListener(&quot;pointerdown&quot;,function(e){dn=true;auto=false;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(e.pointerId);});
+cv.addEventListener(&quot;pointermove&quot;,function(e){if(!dn)return;ry+=(e.clientX-lx)*.01;rx+=(e.clientY-ly)*.01;lx=e.clientX;ly=e.clientY;});
+cv.addEventListener(&quot;pointerup&quot;,function(){dn=false;});
+cv.addEventListener(&quot;wheel&quot;,function(e){e.preventDefault();z=Math.max(90,Math.min(400,z+e.deltaY*.2));},{passive:false});
+cv.addEventListener(&quot;touchmove&quot;,function(e){if(e.touches.length==2){var a=e.touches[0],b=e.touches[1],q=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(pd)z=Math.max(90,Math.min(400,z-(q-pd)*.5));pd=q;}},{passive:true});
+cv.addEventListener(&quot;touchend&quot;,function(){pd=0;});
+dr();
+&quot;&quot;&quot;
+
+OUT = &quot;&quot;&quot;&lt;canvas id=&quot;c&quot;&gt;&lt;/canvas&gt;
+&lt;p class=&quot;note&quot;&gt;Drag to rotate · pinch or scroll to zoom · steel material with lighting.&lt;/p&gt;
+&lt;table&gt;&lt;tr&gt;&lt;td&gt;Flange disc&lt;/td&gt;&lt;td&gt;Ø@od@ × @t@ mm&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;Hub&lt;/td&gt;&lt;td&gt;Ø@hub@ × @hubh@ mm&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;Bore&lt;/td&gt;&lt;td&gt;Ø@bore@ mm&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;Bolt holes&lt;/td&gt;&lt;td&gt;@holes@ × Ø@hole@ on PCD Ø@pcd@&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&quot;&quot;&quot;
+
+PAGE = &quot;&quot;&quot;&lt;!DOCTYPE html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1, viewport-fit=cover&quot;&gt;&lt;title&gt;@TITLE@&lt;/title&gt;
+&lt;style&gt;
+:root{--bg:#f6f7f9;--card:#fff;--tx:#14181f;--mut:#5b6472;--ac:#0b6e4f}
+@media (prefers-color-scheme:dark){:root{--bg:#10141a;--card:#1a2029;--tx:#eef1f5;--mut:#9aa4b2;--ac:#4cc38a}}
+body{margin:0;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);background:var(--bg);color:var(--tx);font-family:system-ui,sans-serif;line-height:1.45}
+header{padding:18px 16px 4px}h1{font-size:1.25rem;margin:0}p.s{margin:2px 0 0;color:var(--mut);font-size:.9rem}
+.tabs{display:flex;gap:8px;margin:12px}.tabs button{flex:1;padding:10px;border:0;border-radius:10px;background:var(--card);color:var(--tx);font-size:.95rem}
+.tabs button.on{background:var(--ac);color:#fff}
+.card{background:var(--card);margin:0 12px 16px;border-radius:14px;padding:14px;max-width:760px}
+#c{width:100%;height:340px;border-radius:10px;touch-action:none;background:#e9edf2;display:block}
+table{width:100%;border-collapse:collapse;font-size:.88rem;margin-top:8px}td{padding:4px 0;border-bottom:1px solid #8883}
+td:last-child{text-align:right;color:var(--mut)}.note{font-size:.8rem;color:var(--mut)}
+pre{margin:0;overflow-x:auto;font-size:.72rem;line-height:1.4}
+&lt;/style&gt;&lt;/head&gt;&lt;body&gt;
+&lt;header&gt;&lt;h1&gt;@TITLE@&lt;/h1&gt;&lt;p class=&quot;s&quot;&gt;@SUB@&lt;/p&gt;&lt;/header&gt;
+&lt;div class=&quot;tabs&quot;&gt;&lt;button id=&quot;b1&quot; class=&quot;on&quot;&gt;3D Model&lt;/button&gt;&lt;button id=&quot;b2&quot;&gt;Python Code&lt;/button&gt;&lt;/div&gt;
+&lt;section class=&quot;card&quot; id=&quot;p1&quot;&gt;@OUT@&lt;/section&gt;
+&lt;section class=&quot;card&quot; id=&quot;p2&quot; hidden&gt;&lt;pre&gt;@CODE@&lt;/pre&gt;&lt;/section&gt;
+&lt;script src=&quot;https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js&quot;&gt;&lt;/script&gt;
+&lt;script&gt;
+var b1=document.getElementById(&quot;b1&quot;),b2=document.getElementById(&quot;b2&quot;),p1=document.getElementById(&quot;p1&quot;),p2=document.getElementById(&quot;p2&quot;);
+function sh(a){p1.hidden=!a;p2.hidden=a;b1.className=a?&quot;on&quot;:&quot;&quot;;b2.className=a?&quot;&quot;:&quot;on&quot;;}
+b1.onclick=function(){sh(true)};b2.onclick=function(){sh(false)};
+
+var d={"od": 100, "hub": 60, "bore": 40, "hole": 10, "pcd": 76, "t": 15, "hubh": 20, "holes": 4},cv=document.getElementById("c"),W=cv.clientWidth,Hh=340;
+var r=new THREE.WebGLRenderer({canvas:cv,antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.setSize(W,Hh,false);
+var sc=new THREE.Scene();sc.background=new THREE.Color(0xe9edf2);
+var cam=new THREE.PerspectiveCamera(40,W/Hh,1,1000);
+sc.add(new THREE.AmbientLight(0xffffff,.55));
+var d1=new THREE.DirectionalLight(0xffffff,.9);d1.position.set(80,120,100);sc.add(d1);
+var d2=new THREE.DirectionalLight(0xbcd4ff,.4);d2.position.set(-100,-40,-80);sc.add(d2);
+function ring(R,depth,holes){
+ var s=new THREE.Shape();s.absarc(0,0,R,0,Math.PI*2,false);
+ var b=new THREE.Path();b.absarc(0,0,d.bore/2,0,Math.PI*2,true);s.holes.push(b);
+ if(holes){for(var i=0;i<d.holes;i++){var q=(45+i*360/d.holes)*Math.PI/180,h=new THREE.Path();
+  h.absarc(d.pcd/2*Math.cos(q),d.pcd/2*Math.sin(q),d.hole/2,0,Math.PI*2,true);s.holes.push(h);}}
+ return new THREE.ExtrudeGeometry(s,{depth:depth,bevelEnabled:false,curveSegments:64});}
+var m=new THREE.MeshStandardMaterial({color:0x9aa7b4,metalness:.65,roughness:.35});
+var g=new THREE.Group(),f=new THREE.Mesh(ring(d.od/2,d.t,true),m),hb=new THREE.Mesh(ring(d.hub/2,d.hubh,false),m);
+hb.position.z=d.t;g.add(f,hb);g.rotation.x=-Math.PI/2;g.position.y=-(d.t+d.hubh)/2;
+var pv=new THREE.Group();pv.add(g);sc.add(pv);
+var rx=.5,ry=.6,z=190,auto=true,lx=0,ly=0,dn=false,pd=0;
+function dr(){requestAnimationFrame(dr);if(auto)ry+=.006;pv.rotation.set(rx,ry,0);cam.position.set(0,0,z);cam.lookAt(0,0,0);r.render(sc,cam);}
+cv.addEventListener("pointerdown",function(e){dn=true;auto=false;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(e.pointerId);});
+cv.addEventListener("pointermove",function(e){if(!dn)return;ry+=(e.clientX-lx)*.01;rx+=(e.clientY-ly)*.01;lx=e.clientX;ly=e.clientY;});
+cv.addEventListener("pointerup",function(){dn=false;});
+cv.addEventListener("wheel",function(e){e.preventDefault();z=Math.max(90,Math.min(400,z+e.deltaY*.2));},{passive:false});
+cv.addEventListener("touchmove",function(e){if(e.touches.length==2){var a=e.touches[0],b=e.touches[1],q=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(pd)z=Math.max(90,Math.min(400,z-(q-pd)*.5));pd=q;}},{passive:true});
+cv.addEventListener("touchend",function(){pd=0;});
+dr();
+
+&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;&quot;&quot;&quot;
+
+if __name__ == &quot;__main__&quot;:
+    here = os.path.dirname(os.path.abspath(__file__))
+    code = html.escape(open(__file__, encoding=&quot;utf-8&quot;).read())
+    out_html = OUT
+    for k, v in MODEL.items():
+        out_html = out_html.replace(f&quot;@{k}@&quot;, str(v))
+    page = (PAGE.replace(&quot;@TITLE@&quot;, &quot;CodeAlpha – AutoCAD Task 3&quot;)
+                .replace(&quot;@SUB@&quot;, &quot;3D Model · Flange · by Nisha Tariq&quot;)
+                .replace(&quot;@OUT@&quot;, out_html).replace(&quot;@CODE@&quot;, code)
+                .replace(&quot;
+var d={"od": 100, "hub": 60, "bore": 40, "hole": 10, "pcd": 76, "t": 15, "hubh": 20, "holes": 4},cv=document.getElementById("c"),W=cv.clientWidth,Hh=340;
+var r=new THREE.WebGLRenderer({canvas:cv,antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.setSize(W,Hh,false);
+var sc=new THREE.Scene();sc.background=new THREE.Color(0xe9edf2);
+var cam=new THREE.PerspectiveCamera(40,W/Hh,1,1000);
+sc.add(new THREE.AmbientLight(0xffffff,.55));
+var d1=new THREE.DirectionalLight(0xffffff,.9);d1.position.set(80,120,100);sc.add(d1);
+var d2=new THREE.DirectionalLight(0xbcd4ff,.4);d2.position.set(-100,-40,-80);sc.add(d2);
+function ring(R,depth,holes){
+ var s=new THREE.Shape();s.absarc(0,0,R,0,Math.PI*2,false);
+ var b=new THREE.Path();b.absarc(0,0,d.bore/2,0,Math.PI*2,true);s.holes.push(b);
+ if(holes){for(var i=0;i<d.holes;i++){var q=(45+i*360/d.holes)*Math.PI/180,h=new THREE.Path();
+  h.absarc(d.pcd/2*Math.cos(q),d.pcd/2*Math.sin(q),d.hole/2,0,Math.PI*2,true);s.holes.push(h);}}
+ return new THREE.ExtrudeGeometry(s,{depth:depth,bevelEnabled:false,curveSegments:64});}
+var m=new THREE.MeshStandardMaterial({color:0x9aa7b4,metalness:.65,roughness:.35});
+var g=new THREE.Group(),f=new THREE.Mesh(ring(d.od/2,d.t,true),m),hb=new THREE.Mesh(ring(d.hub/2,d.hubh,false),m);
+hb.position.z=d.t;g.add(f,hb);g.rotation.x=-Math.PI/2;g.position.y=-(d.t+d.hubh)/2;
+var pv=new THREE.Group();pv.add(g);sc.add(pv);
+var rx=.5,ry=.6,z=190,auto=true,lx=0,ly=0,dn=false,pd=0;
+function dr(){requestAnimationFrame(dr);if(auto)ry+=.006;pv.rotation.set(rx,ry,0);cam.position.set(0,0,z);cam.lookAt(0,0,0);r.render(sc,cam);}
+cv.addEventListener("pointerdown",function(e){dn=true;auto=false;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(e.pointerId);});
+cv.addEventListener("pointermove",function(e){if(!dn)return;ry+=(e.clientX-lx)*.01;rx+=(e.clientY-ly)*.01;lx=e.clientX;ly=e.clientY;});
+cv.addEventListener("pointerup",function(){dn=false;});
+cv.addEventListener("wheel",function(e){e.preventDefault();z=Math.max(90,Math.min(400,z+e.deltaY*.2));},{passive:false});
+cv.addEventListener("touchmove",function(e){if(e.touches.length==2){var a=e.touches[0],b=e.touches[1],q=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(pd)z=Math.max(90,Math.min(400,z-(q-pd)*.5));pd=q;}},{passive:true});
+cv.addEventListener("touchend",function(){pd=0;});
+dr();
+&quot;, JS.replace(&quot;@DATA@&quot;, json.dumps(MODEL))))
+    out = os.path.join(here, &quot;task3_3d_model.html&quot;)
+    open(out, &quot;w&quot;, encoding=&quot;utf-8&quot;).write(page)
+    print(&quot;Saved:&quot;, out)
+</pre></section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+var b1=document.getElementById("b1"),b2=document.getElementById("b2"),p1=document.getElementById("p1"),p2=document.getElementById("p2");
+function sh(a){p1.hidden=!a;p2.hidden=a;b1.className=a?"on":"";b2.className=a?"":"on";}
+b1.onclick=function(){sh(true)};b2.onclick=function(){sh(false)};
+
+var d={"od": 100, "hub": 60, "bore": 40, "hole": 10, "pcd": 76, "t": 15, "hubh": 20, "holes": 4},cv=document.getElementById("c"),W=cv.clientWidth,Hh=340;
+var r=new THREE.WebGLRenderer({canvas:cv,antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.setSize(W,Hh,false);
+var sc=new THREE.Scene();sc.background=new THREE.Color(0xe9edf2);
+var cam=new THREE.PerspectiveCamera(40,W/Hh,1,1000);
+sc.add(new THREE.AmbientLight(0xffffff,.55));
+var d1=new THREE.DirectionalLight(0xffffff,.9);d1.position.set(80,120,100);sc.add(d1);
+var d2=new THREE.DirectionalLight(0xbcd4ff,.4);d2.position.set(-100,-40,-80);sc.add(d2);
+function ring(R,depth,holes){
+ var s=new THREE.Shape();s.absarc(0,0,R,0,Math.PI*2,false);
+ var b=new THREE.Path();b.absarc(0,0,d.bore/2,0,Math.PI*2,true);s.holes.push(b);
+ if(holes){for(var i=0;i<d.holes;i++){var q=(45+i*360/d.holes)*Math.PI/180,h=new THREE.Path();
+  h.absarc(d.pcd/2*Math.cos(q),d.pcd/2*Math.sin(q),d.hole/2,0,Math.PI*2,true);s.holes.push(h);}}
+ return new THREE.ExtrudeGeometry(s,{depth:depth,bevelEnabled:false,curveSegments:64});}
+var m=new THREE.MeshStandardMaterial({color:0x9aa7b4,metalness:.65,roughness:.35});
+var g=new THREE.Group(),f=new THREE.Mesh(ring(d.od/2,d.t,true),m),hb=new THREE.Mesh(ring(d.hub/2,d.hubh,false),m);
+hb.position.z=d.t;g.add(f,hb);g.rotation.x=-Math.PI/2;g.position.y=-(d.t+d.hubh)/2;
+var pv=new THREE.Group();pv.add(g);sc.add(pv);
+var rx=.5,ry=.6,z=190,auto=true,lx=0,ly=0,dn=false,pd=0;
+function dr(){requestAnimationFrame(dr);if(auto)ry+=.006;pv.rotation.set(rx,ry,0);cam.position.set(0,0,z);cam.lookAt(0,0,0);r.render(sc,cam);}
+cv.addEventListener("pointerdown",function(e){dn=true;auto=false;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(e.pointerId);});
+cv.addEventListener("pointermove",function(e){if(!dn)return;ry+=(e.clientX-lx)*.01;rx+=(e.clientY-ly)*.01;lx=e.clientX;ly=e.clientY;});
+cv.addEventListener("pointerup",function(){dn=false;});
+cv.addEventListener("wheel",function(e){e.preventDefault();z=Math.max(90,Math.min(400,z+e.deltaY*.2));},{passive:false});
+cv.addEventListener("touchmove",function(e){if(e.touches.length==2){var a=e.touches[0],b=e.touches[1],q=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(pd)z=Math.max(90,Math.min(400,z-(q-pd)*.5));pd=q;}},{passive:true});
+cv.addEventListener("touchend",function(){pd=0;});
+dr();
+
+</script></body></html>
